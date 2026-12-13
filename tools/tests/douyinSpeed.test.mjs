@@ -166,6 +166,7 @@ function syncEnv({ douyin = true, initialized = true } = {}) {
 			"@/utils/configUtils": { conformSpeed: (speed) => Math.max(0.07, Math.min(16, Math.round(speed * 100) / 100)) },
 			"@/utils/helper": { between: (a, b, value) => value >= a && value <= b },
 			"./utils/siteAdapters/douyin": { IS_DOUYIN: douyin },
+			"./utils/siteAdapters/xiaohongshu": { IS_XIAOHONGSHU: false },
 			"./utils/siteAdapters/youtube": { IS_YOUTUBE: false },
 		},
 		{

@@ -3,6 +3,7 @@ import { conformSpeed } from "@/utils/configUtils"
 import { between } from "@/utils/helper"
 import { SubscribeView } from "@/utils/state"
 import { DouyinSpeedMessage, IS_DOUYIN } from "./utils/siteAdapters/douyin"
+import { IS_XIAOHONGSHU, XiaohongshuSpeedMessage } from "./utils/siteAdapters/xiaohongshu"
 import { IS_YOUTUBE, YoutubeLiveMessage, YoutubeSyncMessage } from "./utils/siteAdapters/youtube"
 
 export class SpeedSync {
@@ -14,6 +15,7 @@ export class SpeedSync {
 	pointerDownAt: number
 	keyDownAt: number
 	private douyinSpeed: number | null = null
+	private xiaohongshuSpeed: number | null = null
 	private youtubeSyncEnabled = false
 	/** The speed last synced to YouTube's captions, or null when the sync is off. */
 	private youtubeSyncedSpeed: number | null | undefined
@@ -28,8 +30,10 @@ export class SpeedSync {
 	release = () => {
 		delete this.latest
 		this.syncDouyinSpeed(null)
+		this.syncXiaohongshuSpeed(null)
 		this.syncYoutube(false)
 		gvar.os.stratumServer.initCbs.delete(this.sendDouyinSpeed)
+		gvar.os.stratumServer.initCbs.delete(this.sendXiaohongshuSpeed)
 		gvar.os.stratumServer.initCbs.delete(this.sendYoutubeSync)
 		IS_YOUTUBE && gvar.os.stratumServer.msgCbs.delete(this.handleServerMessage)
 		gvar.os.mediaTower.forceSpeedCallbacks.delete(this.realize)
@@ -48,6 +52,7 @@ export class SpeedSync {
 		} else {
 			this.intervalId = (clearInterval(this.intervalId), null)
 			this.syncDouyinSpeed(null)
+			this.syncXiaohongshuSpeed(null)
 			this.syncYoutube(false)
 		}
 	}
@@ -60,6 +65,16 @@ export class SpeedSync {
 	}
 	private sendDouyinSpeed = () => {
 		gvar.os.stratumServer.send({ type: "DOUYIN_SPEED", speed: this.douyinSpeed } satisfies DouyinSpeedMessage)
+	}
+	private syncXiaohongshuSpeed = (speed: number | null) => {
+		if (!IS_XIAOHONGSHU) return
+		this.xiaohongshuSpeed = speed
+		const server = gvar.os.stratumServer
+		if (server.initialized) this.sendXiaohongshuSpeed()
+		else server.initCbs.add(this.sendXiaohongshuSpeed)
+	}
+	private sendXiaohongshuSpeed = () => {
+		gvar.os.stratumServer.send({ type: "XIAOHONGSHU_SPEED", speed: this.xiaohongshuSpeed } satisfies XiaohongshuSpeedMessage)
 	}
 	private syncYoutube = (enabled: boolean, speed?: number) => {
 		if (!IS_YOUTUBE) return
@@ -167,6 +182,7 @@ export class SpeedSync {
 			gvar.os.mediaTower.applySpeedToAll(speed, this.latest.freePitch)
 			const conformed = conformSpeed(speed)
 			this.syncDouyinSpeed(conformed)
+			this.syncXiaohongshuSpeed(conformed)
 			this.syncYoutube(true, conformed)
 		}
 

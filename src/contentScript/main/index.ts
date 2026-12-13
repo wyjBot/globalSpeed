@@ -1,11 +1,13 @@
 import { IS_FIREFOX_BUILD } from "../../utils/buildFlags"
 import { randomId } from "../../utils/helper"
 import { IS_DOUYIN } from "../isolated/utils/siteAdapters/douyin"
+import { IS_XIAOHONGSHU } from "../isolated/utils/siteAdapters/xiaohongshu"
 import { IS_YOUTUBE } from "../isolated/utils/siteAdapters/youtube"
 import { readDouyinTimeline, seekDouyin } from "./utils/DouyinSeek"
 import { DouyinSpeed } from "./utils/DouyinSpeed"
 import { native } from "./utils/nativeCodes"
 import { seekNetflix } from "./utils/seekNetflix"
+import { XiaohongshuSpeed } from "./utils/XiaohongshuSpeed"
 import { YoutubeCaptions } from "./utils/YoutubeCaptions"
 import { YoutubeLive } from "./utils/YoutubeLive"
 
@@ -23,6 +25,7 @@ const seenShadowRoots: WeakSet<ShadowRoot> = new native.WeakSet()
 let client: StratumClient
 let ghostMode: GhostMode
 let douyinSpeed: DouyinSpeed
+let xiaohongshuSpeed: XiaohongshuSpeed
 let youtubeCaptions: YoutubeCaptions
 let youtubeLive: YoutubeLive
 
@@ -35,6 +38,8 @@ function main() {
 	}
 	ensureBaidu()
 
+	// Hooks the player as it is created, so it can't wait for the first speed message.
+	if (IS_XIAOHONGSHU) xiaohongshuSpeed = new XiaohongshuSpeed()
 	ghostMode = new GhostMode()
 	client = new StratumClient()
 
@@ -209,6 +214,8 @@ class StratumClient {
 		} else if (data.type === "DOUYIN_SPEED" && IS_DOUYIN) {
 			douyinSpeed = douyinSpeed || new DouyinSpeed()
 			douyinSpeed.update(data.speed)
+		} else if (data.type === "XIAOHONGSHU_SPEED" && IS_XIAOHONGSHU) {
+			xiaohongshuSpeed?.update(data.speed)
 		} else if (data.type === "DOUYIN_SEEK" && IS_DOUYIN) {
 			seekDouyin(data.index, data.value, data.relative, data.autoPause, data.wraparound)
 		} else if (data.type === "DOUYIN_TIME" && IS_DOUYIN) {

@@ -84,6 +84,11 @@ function env(hostname = "www.douyin.com") {
 			"./Cinema": {},
 			"./isWebsite": {},
 			"./siteAdapters/DouyinTimeline": bridge,
+			"./siteAdapters/XiaohongshuTimeline": {
+				getXiaohongshuMediaIndex: () => -1,
+				getXiaohongshuTimeline: () => undefined,
+				requestXiaohongshuSeek: () => false,
+			},
 		},
 		globals,
 	)
